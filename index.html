@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Derivadas sin Errores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.7.0/math.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <div class="max-w-4xl mx-auto p-6">
+        <div class="bg-white rounded-xl shadow-xl p-8">
+            <!-- Interfaz de entrada mejorada -->
+            <div class="space-y-6 mb-8">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Función:</label>
+                    <input type="text" id="funcion" 
+                           class="w-full p-3 border-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 invalid:border-red-500"
+                           placeholder="Ej: ln(sin(x)^2) + sqrt(x)"
+                           pattern="^[a-zA-Z0-9\+\-\*\/\^\(\)\.]+$"
+                           required>
+                    <p class="text-sm text-gray-500 mt-1">Soporta: + - * / ^ ( ) sin cos tan log ln sqrt</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Variable:</label>
+                    <input type="text" id="variable" 
+                           class="w-full p-3 border-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 invalid:border-red-500"
+                           pattern="^[a-zA-Z]$"
+                           required
+                           maxlength="1">
+                </div>
+            </div>
+
+            <!-- Sistema de notificaciones -->
+            <div id="alert" class="hidden mb-6 p-4 rounded-lg"></div>
+
+            <!-- Contenedor de resultados -->
+            <div id="resultados" class="space-y-6">
+                <!-- Secciones de resultados... -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function mostrarError(mensaje, tipo = 'error') {
+            const alerta = document.getElementById('alert');
+            alerta.classList.remove('hidden');
+            alerta.classList.remove('bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+            alerta.classList.add(tipo === 'error' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700');
+            alerta.innerHTML = `${mensaje}`;
+            setTimeout(() => alerta.classList.add('hidden'), 5000);
+        }
+
+        function validarEntrada(funcion, variable) {
+            try {
+                // Validar variable
+                if (!/^[a-zA-Z]$/.test(variable)) {
+                    throw 'La variable debe ser una sola letra';
+                }
+                
+                // Validar función
+                const palabrasReservadas = ['sin','cos','tan','log','ln','sqrt'];
+                const regex = new RegExp(`\\b(${palabrasReservadas.join('|')})\\b|\\b${variable}\\b`, 'g');
+                const funcionLimpia = funcion.replace(regex, '').replace(/[0-9\+\-\*\/\^\(\)\.]/g, '');
+                
+                if (funcionLimpia.length > 0) {
+                    throw 'Caracteres no válidos detectados';
+                }
+                
+                // Intentar compilar la función
+                math.parse(funcion);
+                return true;
+                
+            } catch (error) {
+                mostrarError(typeof error === 'string' ? error : error.toString());
+                return false;
+            }
+        }
+
+        function calcularDerivada() {
+            try {
+                const funcion = document.getElementById('funcion').value;
+                const variable = document.getElementById('variable').value;
+                
+                if (!validarEntrada(funcion, variable)) return;
+                
+                // Cálculo seguro
+                const derivada = math.derivative(funcion, variable).toString();
+                
+                // Mostrar resultados...
+                mostrarError('Cálculo exitoso', 'success');
+                
+            } catch (error) {
+                mostrarError(`Error en cálculo: ${error.toString().replace('Error: ', '')}`);
+            }
+        }
+    </script>
+</body>
+</html>
